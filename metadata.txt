@@ -1,0 +1,12 @@
+[general]
+name=Cloud-Native STAC Analytics
+qgisMinimumVersion=3.0
+description=Diskless STAC processing for QGIS. Fetch NDVI, SCL, and RGB streams on-the-fly from AWS Element84 (Sentinel-2) and Microsoft Planetary Computer (Landsat).
+version=1.0
+author=Michał - Geospatial Analytics Engineer
+email=michal.baczkiewcz05@gmail.com
+about=A cloud-native QGIS plugin demonstrating on-the-fly raster calculations, Bounding Box Culling, and STAC API integrations.
+tracker=https://github.com/m-baczkiewicz/CloudNativeSTAC/issues
+repository=https://github.com/m-baczkiewicz/CloudNativeSTAC
+category=Analysis
+tags=STAC, Cloud-Native, NDVI, Sentinel, Landsat, AWS, Planetary Computer, VSI

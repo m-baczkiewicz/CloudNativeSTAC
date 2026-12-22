@@ -1,39 +1,79 @@
-# ☁️ Cloud-Native STAC Analytics Tool dla QGIS
+# ☁️ Cloud-Native STAC Analytics Tool for QGIS
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![QGIS](https://img.shields.io/badge/PyQGIS-589632?style=for-the-badge&logo=qgis&logoColor=white)
-![AWS](https://img.shields.io/badge/AWS_Element84-FF9900?style=for-the-badge&logo=amazonaws&logoColor=white)
-![Microsoft](https://img.shields.io/badge/Planetary_Computer-0078D4?style=for-the-badge&logo=microsoft&logoColor=white)
+![STAC](https://img.shields.io/badge/STAC-Planetary_Computer-0078D4?style=for-the-badge&logo=microsoft&logoColor=white)
 ![GDAL](https://img.shields.io/badge/GDAL_VFS-275591?style=for-the-badge)
 
-## 📖 Opis Projektu
-Narzędzie stworzone w środowisku PyQGIS służące do błyskawicznej, interaktywnej analizy wskaźników wegetacyjnych (NDVI) oraz wizualizacji danych satelitarnych w czasie rzeczywistym. Algorytm w pełni opiera się na architekturze chmurowej, **całkowicie eliminując konieczność pobierania i przechowywania scen satelitarnych na dysku lokalnym** (architektura *diskless*).
+A QGIS plugin for fast, interactive analysis of vegetation indices (NDVI) and visualisation of satellite imagery **without downloading whole scenes**. Click anywhere on the map and the plugin streams only the needed pixels of Cloud-Optimized GeoTIFFs (COGs) straight from cloud STAC catalogues.
 
-## ✨ Funkcjonalności
-* 🎯 **Dynamiczna Ekstrakcja Danych:** Pobieranie wyłącznie pikseli widocznych w aktualnym oknie mapy (*Bounding Box Culling*).
-* 🌍 **Multi-Provider STAC:** Pełna obsługa katalogów SpatioTemporal Asset Catalog z automatycznym uwierzytelnianiem:
-  * **AWS Element84 (Sentinel-2 L2A)** - otwarta autoryzacja.
-  * **Microsoft Planetary Computer (Landsat 8/9 C2L2)** - dynamiczne generowanie tokenów SAS (*Shared Access Signature*) w locie.
-* ⚡ **Obliczenia In-Memory:** Alokacja wyników kalkulatora rastrów bezpośrednio do pamięci operacyjnej RAM przy użyciu wirtualnego systemu plików GDAL (`/vsimem/`).
-* 🌾 **Agronomiczny Rendering:** Automatyczne nakładanie dedykowanej palety pseudocolor dopasowanej do monitorowania wigoru upraw w rolnictwie precyzyjnym.
-* 🙋‍♂️ **Selekcja Scen (User-in-the-loop):** Mechanizm wstrzymujący odpytywanie, pozwalający użytkownikowi na ręczny wybór najkorzystniejszego zdjęcia na podstawie dokładnych danych o zachmurzeniu i dacie akwizycji z chmurowych metadanych.
+## ✨ Features
 
-## 🛠 Wykorzystane Technologie
-* **Język / API:** Python 3, PyQGIS (QGIS 3.x API), PyQt5.
-* **Standardy Danych:** Cloud Optimized GeoTIFF (COG), GeoJSON.
-* **Protokoły / Infrastruktura:** STAC API, HTTP Range Requests.
-* **Silniki analityczne:** GDAL Virtual File Systems (`/vsicurl/`, `/vsimem/`), `QgsRasterCalculator`.
+- **Click-to-load imagery** — pick a data profile in the toolbar, click the map, get the latest scene for that location
+- **Cloud-native streaming** — COGs are read over HTTP range requests via GDAL's virtual file system (`/vsicurl/`), so only the required window is transferred
+- **Multiple sensors** — Sentinel-2, Landsat and NAIP profiles served from the Microsoft Planetary Computer STAC catalogue
+- **NDVI-ready bands** — red/NIR band pairs loaded for vegetation analysis in QGIS
+- **No API keys** — uses public STAC endpoints with anonymous SAS signing via `planetary-computer`
 
-## ⚙️ Architektura Działania (Workflow)
-1. **Trigger:** Kliknięcie użytkownika na płótnie mapy przechwytuje współrzędne geograficzne i transformuje je do `EPSG:4326`.
-2. **STAC Discovery:** Wysłanie zapytania POST do chmury z określeniem geometrii przecięcia (Point), okna czasowego oraz limitu zachmurzenia.
-3. **Autoryzacja (on-the-fly):** W przypadku wyboru zasobów MPC, algorytm uderza do API Microsoftu, podpisując linki do surowych plików COG unikalnym tokenem SAS.
-4. **VSI Streaming:** QGIS mapuje zdalne pliki przy użyciu prefiksu `/vsicurl/`. Silnik czyta natywną rozdzielczość przestrzenną (np. 10m dla S2, 30m dla L8) bezpośrednio z metadanych pliku.
-5. **Raster Algebra:** `QgsRasterCalculator` przetwarza równanie NDVI, ograniczając zapytania HTTP typu *Range Request* wyłącznie do zakresu przecięcia widoku okna (`canvas.extent()`) z danymi satelitarnymi.
-6. **Wizualizacja:** Wynik ładowany jest z `/vsimem/` na szczyt drzewa warstw z natychmiastowo zaaplikowanym stylem `QgsColorRampShader`.
+## 🏗️ Architecture
 
-## 🚀 Instalacja (QGIS 3.x)
-1. Pobierz repozytorium jako plik `.zip` lub sklonuj je lokalnie.
-2. Skopiuj folder `CloudNativeSTAC` do katalogu wtyczek QGIS (zazwyczaj: `%AppData%\QGIS\QGIS3\profiles\default\python\plugins\`).
-3. Zrestartuj QGIS.
-4. Przejdź do `Wtyczki > Zarządzanie wtyczkami` i zaznacz **Cloud-Native STAC Analytics**.
+```
+QGIS toolbar (profile selector + map tool)
+        │  main_plugin.py
+        ▼
+UnifiedStacClickTool  (stac_engine.py)
+        │  click → WGS84 point → STAC search (pystac-client)
+        ▼
+Microsoft Planetary Computer STAC API
+        │  latest matching item, signed asset URLs
+        ▼
+GDAL /vsicurl/ COG streaming → QGIS raster layers
+```
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+|---|---|
+| GIS host | QGIS 3.x, PyQGIS |
+| Catalogue | STAC API (Microsoft Planetary Computer) |
+| Client libraries | `pystac-client`, `planetary-computer` |
+| Raster access | GDAL virtual file system, Cloud-Optimized GeoTIFF |
+| Data | Sentinel-2 L2A, Landsat Collection 2 L2, NAIP |
+
+## 📁 Project Structure
+
+```
+CloudNativeSTAC/
+├── __init__.py       # QGIS plugin entry point (classFactory)
+├── main_plugin.py    # Toolbar, profile selector, plugin lifecycle
+├── stac_engine.py    # STAC profiles + click map tool
+├── metadata.txt      # QGIS plugin metadata
+├── icon.png          # Plugin icon
+└── requirements.txt  # Python dependencies
+```
+
+## 🚀 Installation
+
+1. Clone this repository into your QGIS plugins folder:
+
+   ```bash
+   # Linux
+   git clone https://github.com/m-baczkiewicz/CloudNativeSTAC.git \
+     ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/CloudNativeSTAC
+   # Windows: %APPDATA%\QGIS\QGIS3\profiles\default\python\plugins\CloudNativeSTAC
+   ```
+
+2. Install the Python dependencies into QGIS's Python environment (OSGeo4W shell on Windows):
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. Restart QGIS and enable **Cloud-Native STAC Analytics** in *Plugins → Manage and Install Plugins → Installed*.
+
+## 🛰️ Usage
+
+1. Choose a data profile (e.g. Sentinel-2) from the toolbar dropdown.
+2. Activate the **STAC Click Tool**.
+3. Click any location on the map — the latest available scene's bands are streamed and added as raster layers.
+4. Use the red/NIR bands with the QGIS Raster Calculator to compute NDVI: `(NIR - Red) / (NIR + Red)`.

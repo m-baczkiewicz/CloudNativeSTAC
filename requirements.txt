@@ -1,0 +1,3 @@
+# Install into QGIS's Python environment (OSGeo4W shell on Windows)
+pystac-client
+planetary-computer
